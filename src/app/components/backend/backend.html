@@ -1,0 +1,210 @@
+<div class="backend-container">
+
+  <!-- KPI Metrics Dashboard (Estadísticas Superiores) -->
+  <div class="kpi-grid" *ngIf="serverOnline">
+    <div class="kpi-card glass-panel">
+      <div class="kpi-icon accent-blue">
+        <i class="fa-solid fa-boxes-stacked"></i>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Productos Totales</span>
+        <h3 class="kpi-value">{{ totalProductos }}</h3>
+      </div>
+    </div>
+
+    <div class="kpi-card glass-panel">
+      <div class="kpi-icon accent-green">
+        <i class="fa-solid fa-sack-dollar"></i>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Valor de Inventario</span>
+        <h3 class="kpi-value">${{ valorInventario | number:'1.2-2' }}</h3>
+      </div>
+    </div>
+
+    <div class="kpi-card glass-panel">
+      <div class="kpi-icon accent-purple">
+        <i class="fa-solid fa-calculator"></i>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Precio Promedio</span>
+        <h3 class="kpi-value">${{ precioPromedio | number:'1.2-2' }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabecera de la sección -->
+  <div class="section-header">
+    <div class="section-title-area">
+      <div class="section-icon">
+        <i class="fa-solid fa-cloud-bolt"></i>
+      </div>
+      <div>
+        <h2 class="section-title">Backend JSON Server</h2>
+        <p class="section-desc">Peticiones HTTP REST en tiempo real con HttpClient y Observables.</p>
+      </div>
+    </div>
+
+    <!-- Acciones Rápidas (Buscador y Crear) -->
+    <div class="action-bar" *ngIf="serverOnline">
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input type="text" [(ngModel)]="searchTerm" class="form-control search-input"
+          placeholder="Buscar en el servidor...">
+      </div>
+      <button class="btn btn-primary" (click)="openAddModal()">
+        <i class="fa-solid fa-plus"></i> Nuevo Producto
+      </button>
+    </div>
+  </div>
+
+  <!-- Pantalla de Carga (Spinner) -->
+  <div class="loading-state glass-panel" *ngIf="loading">
+    <div class="spinner"></div>
+    <h3>Sincronizando datos...</h3>
+    <p>Consumiendo endpoints REST de http://localhost:3000</p>
+  </div>
+
+  <!-- Estado DESCONECTADO (Guía Instruccional para el Docente) -->
+  <div class="offline-guide glass-panel" *ngIf="!serverOnline && !loading">
+    <div class="offline-header">
+      <i class="fa-solid fa-triangle-exclamation warning-large-icon animate-bounce"></i>
+      <h2>Servidor local desconectado</h2>
+      <p>No se pudo conectar a la API de JSON Server. Sigue estos sencillos pasos para iniciarla:</p>
+    </div>
+    <div class="steps-container">
+      <div class="step-card">
+        <span class="step-num">1</span>
+        <h4>Paso 1: Abrir Terminal</h4>
+        <p>Abre una nueva pestaña de terminal en la carpeta raíz de este proyecto.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">2</span>
+        <h4>Paso 2: Iniciar Servidor</h4>
+        <p>Ejecuta el siguiente comando para levantar la base de datos simulada:</p>
+        <code class="code-block">npx json-server --watch db.json --port 3000</code>
+      </div>
+      <div class="step-card">
+        <span class="step-num">3</span>
+        <h4>Paso 3: Recargar</h4>
+        <p>Haz clic en el botón de abajo para reintentar la conexión REST.</p>
+      </div>
+    </div>
+    <div class="offline-footer">
+      <button class="btn btn-primary" (click)="cargarProductos()">
+        <i class="fa-solid fa-arrows-rotate"></i> Reintentar Conexión
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabla de Datos Glassmorphic (Solo si el servidor está en línea) -->
+  <div class="table-container glass-panel" *ngIf="serverOnline && !loading">
+    <table class="premium-table" *ngIf="productosFiltrados.length > 0; else noProducts">
+      <thead>
+        <tr>
+          <th style="width: 80px;">ID</th>
+          <th>Nombre del Producto</th>
+          <th style="width: 150px; text-align: right;">Precio Unitario</th>
+          <th style="width: 180px; text-align: center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let prod of productosFiltrados">
+          <td class="col-id"><span class="table-badge">#{{ prod.id }}</span></td>
+          <td class="col-name font-semibold">{{ prod.nombre }}</td>
+          <td class="col-price text-right">${{ prod.precio | number:'1.2-2' }}</td>
+          <td class="col-actions text-center">
+            <div class="action-buttons">
+              <button class="btn-icon edit-btn" (click)="openEditModal(prod)" title="Editar producto">
+                <i class="fa-regular fa-pen-to-square"></i>
+              </button>
+              <button class="btn-icon delete-btn" (click)="eliminarProducto(prod)" title="Eliminar producto">
+                <i class="fa-regular fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- No resultados del buscador -->
+    <ng-template #noProducts>
+      <div class="empty-state" style="padding: 40px 0;">
+        <i class="fa-solid fa-magnifying-glass-minus empty-icon"></i>
+        <h3>Sin coincidencias en el servidor</h3>
+        <p>No se encontraron productos registrados que coincidan con la búsqueda.</p>
+      </div>
+    </ng-template>
+  </div>
+
+  <!-- MODAL: CREAR PRODUCTO -->
+  <div class="modal-backdrop" *ngIf="showAddModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-circle-plus gradient-text"></i> Nuevo Producto</h3>
+        <button class="toast-close" (click)="closeAddModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre del Producto</label>
+          <input type="text" class="form-control" [(ngModel)]="newProduct.nombre" placeholder="Ej. Monitor Gamer LG">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Precio ($)</label>
+          <input type="number" class="form-control" [(ngModel)]="newProduct.precio" placeholder="0.00" min="0">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeAddModal()">Cancelar</button>
+        <button class="btn btn-primary" (click)="crearProducto()">Guardar Producto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR PRODUCTO -->
+  <div class="modal-backdrop" *ngIf="showEditModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-pen-to-square gradient-text"></i> Editar Producto</h3>
+        <button class="toast-close" (click)="closeEditModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre del Producto</label>
+          <input type="text" class="form-control" [(ngModel)]="currentProduct.nombre">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Precio ($)</label>
+          <input type="number" class="form-control" [(ngModel)]="currentProduct.precio" min="0">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeEditModal()">Cancelar</button>
+        <button class="btn btn-primary" (click)="guardarEdicion()">Guardar Cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR DE NOTIFICACIONES TOASTS -->
+  <div class="toast-container">
+    <div class="toast" *ngFor="let toast of toasts" [ngClass]="{
+      'toast-success': toast.type === 'success',
+      'toast-danger': toast.type === 'danger',
+      'toast-warning': toast.type === 'warning'
+    }">
+      <div class="toast-icon">
+        <i class="fa-solid" [ngClass]="{
+          'fa-circle-check text-green-500': toast.type === 'success',
+          'fa-circle-xmark text-red-500': toast.type === 'danger',
+          'fa-circle-exclamation text-yellow-500': toast.type === 'warning'
+        }"></i>
+      </div>
+      <div>
+        <h4 class="toast-title">{{ toast.title }}</h4>
+        <p class="toast-desc">{{ toast.desc }}</p>
+      </div>
+      <button class="toast-close" (click)="removeToast(toast.id)">&times;</button>
+    </div>
+  </div>
+
+</div>

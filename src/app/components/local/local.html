@@ -1,0 +1,52 @@
+<div class="local-container">
+  <!-- Cabecera de la sección -->
+  <div class="section-header">
+    <div class="section-title-area">
+      <div class="section-icon">
+        <i class="fa-solid fa-cube"></i>
+      </div>
+      <div>
+        <h2 class="section-title">Panel de Productos Locales</h2>
+        <p class="section-desc">Estos datos se cargan de forma síncrona en memoria a través del servicio local de Angular.</p>
+      </div>
+    </div>
+    
+    <!-- Filtro de Búsqueda -->
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass search-icon"></i>
+      <input type="text" [(ngModel)]="searchTerm" class="form-control search-input" placeholder="Buscar por nombre o ID...">
+    </div>
+  </div>
+
+  <!-- Grid de Productos -->
+  <div class="products-grid" *ngIf="productosFiltrados.length > 0; else noProducts">
+    <div class="product-card glass-panel glass-panel-hover" *ngFor="let prod of productosFiltrados; let idx = index">
+      <div class="card-badge">
+        <span class="badge badge-local"><i class="fa-solid fa-microchip"></i> Local</span>
+      </div>
+      
+      <div class="product-visual">
+        <!-- Icono dinámico según el índice para enriquecer visualmente -->
+        <i class="fa-solid" [ngClass]="{'fa-keyboard': idx === 0, 'fa-headphones': idx === 1, 'fa-compact-disc': idx > 1}"></i>
+      </div>
+      
+      <div class="product-info">
+        <span class="product-id">ID: {{ prod.id }}</span>
+        <h3 class="product-name">{{ prod.nombre }}</h3>
+        <div class="product-footer">
+          <span class="product-price">${{ prod.precio | number:'1.2-2' }}</span>
+          <span class="in-stock-label"><i class="fa-solid fa-circle-check"></i> En Memoria</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plantilla cuando no hay resultados -->
+  <ng-template #noProducts>
+    <div class="empty-state glass-panel">
+      <i class="fa-solid fa-magnifying-glass-minus empty-icon"></i>
+      <h3>No se encontraron productos</h3>
+      <p>Prueba escribiendo un término diferente en la barra de búsqueda.</p>
+    </div>
+  </ng-template>
+</div>
